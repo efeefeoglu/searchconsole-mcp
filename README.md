@@ -16,16 +16,44 @@ Streamable HTTP and a static API-key header.
    **Search Console → Settings → Users and permissions**. Use a dedicated service
    account so you can limit the server to the intended properties.
 3. Provide [Application Default Credentials](https://cloud.google.com/docs/authentication/application-default-credentials)
-   to the server. On Google Cloud, attach the service account to the workload.
+   to the Node.js server. On Google Cloud, attach the service account to the workload.
    On other hosts, configure ADC or mount a service account credential file
    through the host's secret manager and set `GOOGLE_APPLICATION_CREDENTIALS` to
-   its path. Keep credential files out of the repository.
+   its path. For Cloudflare Workers, use the Worker secret described below.
+   Keep credential files out of the repository.
 
 The server uses Google's `webmasters.readonly` OAuth scope. Every client with the
 middleware API key can query any Search Console property accessible to the
 server's Google identity.
 
-## Run or deploy
+## Deploy to Cloudflare Workers
+
+Use Node.js 22 or newer and run `npm ci`. Authenticate Wrangler with
+`npx wrangler login`, or configure a Cloudflare API token and account ID in CI.
+The Worker entry point and name are defined in [wrangler.jsonc](wrangler.jsonc).
+
+Create an ignored file at `credentials/worker-secrets.json` with two string values.
+
+| Key | Value |
+| --- | --- |
+| `MCP_API_KEY` | A high-entropy key for MCP clients, for example one generated with `openssl rand -hex 32`. |
+| `GOOGLE_SERVICE_ACCOUNT_JSON` | The complete Google service account key JSON encoded as a single JSON string. Use a service account added to the required Search Console properties. |
+
+Deploy the Worker and upload its secrets together.
+
+```sh
+npm run deploy:worker -- --secrets-file credentials/worker-secrets.json
+```
+
+Use the HTTPS hostname printed by Wrangler. The MCP endpoint is `/mcp` and the
+health endpoint is `/healthz`. The Worker runs without a separate Node.js server
+or a persistent session store.
+
+For local development, run `npm run dev:worker`. Put local values in the ignored
+`.dev.vars` file using dotenv syntax. Wrap the one-line service account JSON in
+single quotes to preserve the escaped newlines in its private key.
+
+## Run on a Node.js host
 
 Use Node.js 22 or newer. Set `MCP_API_KEY` in your host's secret settings to a
 high-entropy key, for example one generated with `openssl rand -hex 32`.
