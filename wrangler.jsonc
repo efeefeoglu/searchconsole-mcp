@@ -1,6 +1,16 @@
+[
 {
   "name": "searchconsole-mcp",
   "main": "src/worker.js",
   "compatibility_date": "2025-09-01",
   "compatibility_flags": ["nodejs_compat"]
+},
+{
+  "observability": {
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true
+    }
+  }
 }
+]
