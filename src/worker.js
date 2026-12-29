@@ -6,6 +6,10 @@ import { createWorkerSearchConsole } from './worker-google.js';
 let cachedCredentials;
 let searchConsole;
 
+async function readSecret(binding) {
+  return typeof binding === 'string' ? binding : binding?.get();
+}
+
 function rpcError(status, code, message, headers) {
   return Response.json({ jsonrpc: '2.0', error: { code, message }, id: null }, { status, headers });
 }
@@ -19,10 +23,16 @@ export default {
     if (pathname !== '/mcp') return new Response(null, { status: 404 });
 
     const headers = { 'Cache-Control': 'no-store' };
-    if (!isValidApiKey(env.MCP_API_KEY)) {
+    let apiKey;
+    try {
+      apiKey = await readSecret(env.MCP_API_KEY);
+    } catch {
+      return rpcError(503, -32603, 'MCP API key is unavailable.', headers);
+    }
+    if (!isValidApiKey(apiKey)) {
       return rpcError(503, -32603, 'MCP API key is not configured.', headers);
     }
-    const checkKey = createApiKeyCheck(env.MCP_API_KEY);
+    const checkKey = createApiKeyCheck(apiKey);
     if (!checkKey(request.headers.get('authorization'), request.headers.get('x-api-key'))) {
       return rpcError(401, -32000, 'Invalid or missing API key.', { ...headers, 'WWW-Authenticate': 'Bearer' });
     }
@@ -33,9 +43,15 @@ export default {
       return rpcError(405, -32000, 'Method not allowed.', { ...headers, Allow: 'POST' });
     }
 
-    if (!searchConsole || cachedCredentials !== env.GOOGLE_SERVICE_ACCOUNT_JSON) {
-      cachedCredentials = env.GOOGLE_SERVICE_ACCOUNT_JSON;
-      searchConsole = createWorkerSearchConsole(cachedCredentials);
+    let credentials;
+    try {
+      credentials = await readSecret(env.GOOGLE_SERVICE_ACCOUNT_JSON);
+    } catch {
+      return rpcError(503, -32603, 'Google credentials are unavailable.', headers);
+    }
+    if (!searchConsole || cachedCredentials !== credentials) {
+      searchConsole = createWorkerSearchConsole(credentials);
+      cachedCredentials = credentials;
     }
     const server = createMcp(searchConsole);
     const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true });
