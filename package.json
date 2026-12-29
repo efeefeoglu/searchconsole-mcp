@@ -1,0 +1,17 @@
+{
+  "name": "searchconsole-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "express": "^5.0.0",
+    "google-auth-library": "^10.0.0",
+    "zod": "^4.0.0"
+  }
+}
