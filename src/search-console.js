@@ -1,7 +1,6 @@
 import { GoogleAuth } from 'google-auth-library';
 
-const webmasters = 'https://www.googleapis.com/webmasters/v3';
-const inspection = 'https://searchconsole.googleapis.com/v1/urlInspection/index:inspect';
+import { searchConsoleOperations } from './search-console-operations.js';
 
 export function createSearchConsole() {
   const auth = new GoogleAuth({
@@ -14,23 +13,5 @@ export function createSearchConsole() {
     return response.data;
   }
 
-  return {
-    inspectUrl(data) {
-      return request({ method: 'POST', url: inspection, data });
-    },
-    listSitemaps({ siteUrl, sitemapIndex }) {
-      return request({
-        method: 'GET',
-        url: `${webmasters}/sites/${encodeURIComponent(siteUrl)}/sitemaps`,
-        params: sitemapIndex ? { sitemapIndex } : undefined,
-      });
-    },
-    querySearchAnalytics({ siteUrl, ...data }) {
-      return request({
-        method: 'POST',
-        url: `${webmasters}/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`,
-        data,
-      });
-    },
-  };
+  return searchConsoleOperations(request);
 }
