@@ -6,6 +6,9 @@ export function searchConsoleOperations(request) {
     inspectUrl(data) {
       return request({ method: 'POST', url: inspection, data });
     },
+    listSites() {
+      return request({ method: 'GET', url: `${webmasters}/sites` });
+    },
     listSitemaps({ siteUrl, sitemapIndex }) {
       return request({
         method: 'GET',

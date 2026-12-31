@@ -61,6 +61,12 @@ export function createMcp(searchConsole) {
     annotations: readOnly,
   }, toolHandler((args) => searchConsole.inspectUrl(args)));
 
+  server.registerTool('list_sites', {
+    description: 'List Search Console property IDs and permission levels for the server’s Google identity.',
+    inputSchema: {},
+    annotations: readOnly,
+  }, toolHandler(() => searchConsole.listSites()));
+
   server.registerTool('list_sitemaps', {
     description: 'List submitted sitemaps for a Search Console property or entries in a sitemap index.',
     inputSchema: { siteUrl: property, sitemapIndex: webUrl.optional() },

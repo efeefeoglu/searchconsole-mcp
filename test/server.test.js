@@ -15,6 +15,10 @@ const app = createApp({
       calls.push(['inspect', args]);
       return { inspectionResult: { indexStatusResult: { verdict: 'PASS' } } };
     },
+    async listSites() {
+      calls.push(['sites']);
+      return { siteEntry: [{ siteUrl, permissionLevel: 'siteFullUser' }] };
+    },
     async listSitemaps(args) {
       calls.push(['sitemaps', args]);
       return { sitemap: [] };
@@ -29,7 +33,7 @@ const app = createApp({
   },
 });
 
-test('authenticates MCP clients, lists tools, and dispatches all three requests', async (t) => {
+test('authenticates MCP clients, lists tools, and dispatches all four requests', async (t) => {
   const server = app.listen(0, '127.0.0.1');
   t.after(() => new Promise((resolve, reject) => {
     server.close((error) => error ? reject(error) : resolve());
@@ -68,27 +72,29 @@ test('authenticates MCP clients, lists tools, and dispatches all three requests'
   try {
     const { tools } = await client.listTools();
     assert.deepEqual(tools.map(({ name }) => name).sort(), [
-      'inspect_url', 'list_sitemaps', 'query_search_analytics',
+      'inspect_url', 'list_sitemaps', 'list_sites', 'query_search_analytics',
     ]);
 
     const inspectionArgs = { siteUrl, inspectionUrl: 'https://example.com/article' };
     const sitemapsArgs = { siteUrl, sitemapIndex: 'https://example.com/sitemap.xml' };
     const analyticsArgs = { siteUrl, startDate: '2025-03-01', endDate: '2025-03-31', dimensions: ['query'] };
 
+    const sites = await client.callTool({ name: 'list_sites', arguments: {} });
+    assert.deepEqual(sites.structuredContent.siteEntry, [{ siteUrl, permissionLevel: 'siteFullUser' }]);
     const inspection = await client.callTool({ name: 'inspect_url', arguments: inspectionArgs });
     assert.equal(inspection.structuredContent.inspectionResult.indexStatusResult.verdict, 'PASS');
     const sitemaps = await client.callTool({ name: 'list_sitemaps', arguments: sitemapsArgs });
     assert.deepEqual(sitemaps.structuredContent, { sitemap: [] });
     const analytics = await client.callTool({ name: 'query_search_analytics', arguments: analyticsArgs });
     assert.equal(analytics.structuredContent.rows[0].clicks, 4);
-    assert.deepEqual(calls, [['inspect', inspectionArgs], ['sitemaps', sitemapsArgs], ['analytics', analyticsArgs]]);
+    assert.deepEqual(calls, [['sites'], ['inspect', inspectionArgs], ['sitemaps', sitemapsArgs], ['analytics', analyticsArgs]]);
 
     const invalid = await client.callTool({
       name: 'query_search_analytics',
       arguments: { ...analyticsArgs, endDate: '2025-02-28' },
     });
     assert.equal(invalid.isError, true);
-    assert.equal(calls.length, 3);
+    assert.equal(calls.length, 4);
 
     const denied = await client.callTool({
       name: 'query_search_analytics',
