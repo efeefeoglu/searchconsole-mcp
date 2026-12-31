@@ -6,6 +6,7 @@ Streamable HTTP and a static API-key header.
 | Tool | What it does |
 | --- | --- |
 | `inspect_url` | Gets Google's indexed status for a URL in a Search Console property. |
+| `list_sites` | Lists properties and permission levels for the server’s Google identity. |
 | `list_sitemaps` | Lists submitted sitemaps for a property, or entries in an optional sitemap index. |
 | `query_search_analytics` | Queries clicks, impressions, CTR, and average position by date range, with optional dimensions, filters, and pagination. |
 
@@ -85,6 +86,20 @@ Send one authentication header. The key authenticates your client to this
 middleware. The server uses its own Google credentials for Search Console.
 Configure a client that can attach a static header to each request. The endpoint
 is intended for server-to-server connections.
+
+To check access, send this request to `/mcp` with the same authentication headers.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": { "name": "list_sites", "arguments": {} }
+}
+```
+
+Check `result.structuredContent.siteEntry` for each `siteUrl` and `permissionLevel`.
+Anyone with the MCP key can list the properties returned by Google.
 
 For `siteUrl`, use the exact property ID from Search Console, such as
 `sc-domain:example.com` or `https://example.com/`. For example, call

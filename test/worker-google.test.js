@@ -43,11 +43,13 @@ test('Worker signs the Google token request and calls Search Console with the re
   });
 
   assert.deepEqual(await google.inspectUrl(inspection), { success: true });
+  await google.listSites();
   await google.listSitemaps({ siteUrl, sitemapIndex });
   await google.querySearchAnalytics({ siteUrl, ...analytics });
   assert.deepEqual(calls, [
     ['token'],
     ['POST', 'https://searchconsole.googleapis.com/v1/urlInspection/index:inspect', inspection],
+    ['GET', 'https://www.googleapis.com/webmasters/v3/sites', undefined],
     ['GET', sites + '/sitemaps?' + new URLSearchParams({ sitemapIndex }), undefined],
     ['POST', sites + '/searchAnalytics/query', analytics],
   ]);
