@@ -52,3 +52,21 @@ test('Worker signs the Google token request and calls Search Console with the re
     ['POST', sites + '/searchAnalytics/query', analytics],
   ]);
 });
+
+test('Worker distinguishes secret and OAuth failures without echoing secrets', async () => {
+  const { privateKey } = await generateKeyPair('RS256', { extractable: true });
+  const account = { type: 'service_account', client_email: 'test@example.com', private_key: await exportPKCS8(privateKey) };
+  const rejectToken = async () => Response.json({ error: 'invalid_grant', error_description: 'sensitive' }, { status: 400 });
+  for (const [secret, status] of [
+    [undefined, 'credentialsMissing'],
+    ['sensitive', 'credentialsJson'],
+    [JSON.stringify(JSON.stringify(account)), 'credentialsWrapped'],
+    ['{}', 'credentialsFields'],
+    [JSON.stringify({ ...account, private_key: 'sensitive' }), 'signing'],
+    [JSON.stringify(account), 'invalidGrant'],
+  ]) {
+    const google = createWorkerSearchConsole(secret, rejectToken);
+    await assert.rejects(google.listSitemaps({ siteUrl: 'sc-domain:efeefeoglu.com' }),
+      { status, message: 'Google request failed.' });
+  }
+});
