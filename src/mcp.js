@@ -20,6 +20,17 @@ function toolHandler(call) {
     } catch (error) {
       const status = error?.status ?? error?.response?.status;
       const messages = {
+        credentialsMissing: 'The Worker has no Google service account secret. Check the Secrets Store binding.',
+        credentialsJson: 'The Google service account secret is invalid JSON.',
+        credentialsWrapped: 'The Google secret is a JSON string. Paste the service account JSON without extra quotes.',
+        credentialsFields: 'The Google secret must contain type service_account, client_email and private_key.',
+        signing: 'Google JWT signing failed. Check the PKCS#8 private key and its line breaks.',
+        oauthNetwork: 'The Worker could not reach Google OAuth. Check connectivity and timeouts.',
+        oauthRejected: 'Google OAuth rejected the token request. Check the service account and key status.',
+        invalidGrant: 'Google OAuth returned invalid_grant. Check the signing key, service account email and JWT timestamps.',
+        oauthResponse: 'Google OAuth did not return a usable access token.',
+        apiNetwork: 'The Worker could not reach the Search Console API. Check connectivity and timeouts.',
+        apiResponse: 'Search Console returned an unexpected response.',
         400: 'Google rejected the Search Console request. Check the property ID and arguments.',
         401: 'Google rejected the server credentials.',
         403: 'Check that the Search Console API is enabled and the Google identity has access to this property.',

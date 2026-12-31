@@ -32,18 +32,19 @@ Use Node.js 22 or newer and run `npm ci`. Authenticate Wrangler with
 `npx wrangler login`, or configure a Cloudflare API token and account ID in CI.
 The Worker entry point and name are defined in [wrangler.jsonc](wrangler.jsonc).
 
-Create an ignored file at `credentials/worker-secrets.json` with two string values.
+The deployed Worker uses Cloudflare Secrets Store. In the store identified by
+`store_id` in `wrangler.jsonc`, set these entries with Workers access.
 
-| Key | Value |
-| --- | --- |
-| `MCP_API_KEY` | A high-entropy key for MCP clients, for example one generated with `openssl rand -hex 32`. |
-| `GOOGLE_SERVICE_ACCOUNT_JSON` | The complete Google service account key JSON encoded as a single JSON string. Use a service account added to the required Search Console properties. |
+| Secrets Store name | Worker binding | Value |
+| --- | --- | --- |
+| `MCP_API_KEY` | `MCP_API_KEY` | A high-entropy client key, for example from `openssl rand -hex 32`. |
+| `SEARCHCONSOLE_MCP_GOOGLE_SERVICE_ACCOUNT_JSON` | `GOOGLE_SERVICE_ACCOUNT_JSON` | The complete contents of the Google service account JSON file, including the braces. |
 
-Deploy the Worker and upload its secrets together.
+Paste the JSON directly into Secrets Store without extra surrounding quotes or
+a wrapper object. Preserve the escaped newlines in the private key. Grant the
+service account access to the required Search Console properties.
 
-```sh
-npm run deploy:worker -- --secrets-file credentials/worker-secrets.json
-```
+Deploy with `npm run deploy:worker`.
 
 Use the HTTPS hostname printed by Wrangler. The MCP endpoint is `/mcp` and the
 health endpoint is `/healthz`. The Worker runs without a separate Node.js server
